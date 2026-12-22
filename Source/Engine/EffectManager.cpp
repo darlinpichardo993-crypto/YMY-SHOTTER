@@ -23,7 +23,7 @@ uint32_t EffectManager::process (Frame& f, const RegionSet& set, const EffectCon
 {
     // fixed order: source effects, then colour, then space
     static constexpr EffectType order[] = { EffectType::Stutter, EffectType::Tape, EffectType::Reverse,
-                                            EffectType::Demon, EffectType::Phone, EffectType::Doubler, EffectType::Throw };
+                                            EffectType::Demon, EffectType::Phone, EffectType::Doubler, EffectType::Reverb, EffectType::ReverbRiser, EffectType::Riser, EffectType::Glitch, EffectType::Throw };
     uint32_t active = 0;
     for (auto type : order)
     {
@@ -75,7 +75,13 @@ uint32_t EffectManager::process (Frame& f, const RegionSet& set, const EffectCon
             auto& v = *pool[(size_t) s];
             if (used[(size_t) s] || v.regionId == 0) continue;
             f.env = 0;
-            if (v.hasTail() && c.on[(size_t) t]) { v.process (f, v.last, v.last.mix * c.mix[(size_t) t], io); active |= 1u << t; }
+            if (v.hasTail() && c.on[(size_t) t])
+            {
+                f.start = (int64_t) std::llround (v.last.start * f.sr);
+                f.end = (int64_t) std::llround (v.last.end * f.sr);
+                v.process (f, v.last, v.last.mix * c.mix[(size_t) t], io);
+                active |= 1u << t;
+            }
             else v.regionId = 0;
         }
     }
