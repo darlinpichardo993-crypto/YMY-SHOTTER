@@ -1,0 +1,62 @@
+name: Build Windows VST3 and Setup
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DTONEDRAW_TESTS=ON
+
+      - name: Build VST3 and tests
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Verify VST3 output
+        shell: pwsh
+        run: |
+          $plugin = "build/ToneDraw_artefacts/Release/VST3/ToneDraw.vst3"
+          if (!(Test-Path $plugin)) { throw "VST3 bundle not found: $plugin" }
+          if (!(Test-Path "$plugin/Contents/x86_64-win/ToneDraw.vst3")) { throw "VST3 Windows binary missing" }
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          & "C:/Program Files (x86)/Inno Setup 6/ISCC.exe" "Installer/ToneDraw.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+      - name: Package source ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $items = Get-ChildItem -Force | Where-Object { $_.Name -notin @(".git", "build", "dist") }
+          Compress-Archive -Path $items.FullName -DestinationPath "dist/YMY-SHOTTER_Source.zip" -Force
+
+      - name: Upload VST3, installer and source
+        uses: actions/upload-artifact@v4
+        with:
+          name: YMY-SHOTTER-Windows-Release
+          path: |
+            build/ToneDraw_artefacts/Release/VST3/ToneDraw.vst3/**
+            Installer/Output/*.exe
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
