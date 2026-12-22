@@ -28,6 +28,10 @@ void ToneDrawEditor::Card::paint (juce::Graphics& g)
         case 3:  sub = tape[juce::jlimit (0, 2, (int) v[0])]; break;
         case 4:  sub = juce::String (v[0], 1); break;
         case 5:  sub = juce::String (v[0], 0) + "ms"; break;
+        case 7:  sub = "WET " + juce::String (v[4] * 100.0f, 0) + "%"; break;
+        case 8:  sub = "RISE " + juce::String (v[4], 1) + "x"; break;
+        case 9:  sub = v[0] < 0.5f ? "NOISE" : v[0] < 1.5f ? "TONE" : "HYBRID"; break;
+        case 10: { static const char* glitch[] = { "1/4", "1/8", "1/16", "1/32" }; sub = glitch[juce::jlimit (0, 3, (int) v[0])]; break; }
         default: sub = v[0] >= 600 ? "MEGA" : v[0] >= 450 ? "RADIO" : "LOW"; break;
     }
     label (g, effectName (type), { 14, 8, 150, 20 }, 17, text, true, juce::Justification::centredLeft);
