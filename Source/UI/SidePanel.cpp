@@ -159,8 +159,10 @@ void SidePanel::paint (juce::Graphics& g)
         for (int i = 0; i < items.size(); ++i)
         {
             const juce::Rectangle<float> c (rowR.getX() + w * (float) i, rowR.getY(), w, rowR.getHeight());
-            const bool sel = ((effect == 0 || effect == 2) && (int) p[0] == i) || (effect == 3 && (int) p[0] == i)
-                          || (effect == 1 && std::abs (p[0] - std::pow (2.0f, (float) i - 1)) < 0.01f);
+            const bool sel = ((effect == 0 || effect == 2 || effect == 3 || effect == 9 || effect == 10) && (int) p[0] == i)
+                          || (effect == 1 && std::abs (p[0] - std::pow (2.0f, (float) i - 1)) < 0.01f)
+                          || (effect == 7 && std::abs (p[0] - (i == 0 ? 0.35f : i == 1 ? 0.72f : 0.88f)) < 0.03f)
+                          || (effect == 8 && std::abs (p[4] - (i == 0 ? 2.5f : i == 1 ? 1.5f : 0.8f)) < 0.1f);
             if (sel) box (g, c.reduced (4), juce::Colour (0xff2b2a1c), juce::Colour (0xff2b2a1c), 8);
             label (g, items[i], c, 17, sel ? yellow : text);
         }
@@ -234,6 +236,18 @@ void SidePanel::mouseDown (const juce::MouseEvent& e)
             {
                 const float set[3][3] = { { 350, 3200, 0.3f }, { 500, 4500, 0.15f }, { 700, 3000, 0.8f } };
                 setValue (0, set[i][0], true); setValue (1, set[i][1], false); setValue (2, set[i][2], false);
+            }
+            else if (effect == 7)
+            {
+                const float set[3][6] = { { 0.35f, 0.70f, 0.72f, 8, 0.25f, 0.65f },
+                                          { 0.72f, 0.35f, 1.00f, 28, 0.35f, 0.78f },
+                                          { 0.88f, 0.22f, 0.85f, 42, 0.45f, 0.84f } };
+                for (int k = 0; k < 6; ++k) setValue (k, set[i][k], k == 0);
+            }
+            else if (effect == 8)
+            {
+                const float curve[] = { 2.5f, 1.5f, 0.8f };
+                setValue (4, curve[i], true);
             }
             else setValue (0, (float) i, true);
         }
