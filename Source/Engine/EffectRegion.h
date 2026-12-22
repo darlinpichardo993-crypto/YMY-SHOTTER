@@ -4,14 +4,14 @@
 
 namespace td
 {
-enum class EffectType : int { Throw = 0, Reverse, Stutter, Tape, Demon, Doubler, Phone };
-constexpr int numEffects  = 7;
+enum class EffectType : int { Throw = 0, Reverse, Stutter, Tape, Demon, Doubler, Phone, Reverb, ReverbRiser, Riser, Glitch };
+constexpr int numEffects  = 11;
 constexpr int maxRegions  = 64;
 constexpr int numParams   = 6;
 
 inline const char* effectName (int t)
 {
-    static const char* n[] = { "THROW", "REVERSE", "STUTTER", "TAPE", "DEMON", "DOUBLER", "PHONE" };
+    static const char* n[] = { "THROW", "REVERSE", "STUTTER", "TAPE", "DEMON", "DOUBLER", "PHONE", "REVERB", "REV RISER", "RISER", "GLITCH" };
     return n[t];
 }
 
@@ -22,7 +22,11 @@ inline const char* effectName (int t)
     Tape    : mode (0 stop, 1 start, 2 half), ramp seconds
     Demon   : pitch semitones, formant semitones, saturation, low shelf dB, sub level
     Doubler : left ms, right ms, detune cents, width, modulation, timing variation
-    Phone   : high-pass Hz, low-pass Hz, drive, resonance Q                                    */
+    Phone   : high-pass Hz, low-pass Hz, drive, resonance Q
+    Reverb  : room size 0..1, damping 0..1, width 0..1, pre-delay ms, wet 0..1, decay feedback
+    RevRiser: room size 0..1, damping 0..1, width 0..1, pre-delay ms, rise curve, decay feedback
+    Riser   : mode 0 noise/1 tone/2 hybrid, start Hz, end Hz, noise mix, level, curve
+    Glitch  : division 0..3, gate 0..1, probability 0..1, bit depth 4..16, rate reduction 1..32, pattern 0..3 */
 inline std::array<float, numParams> defaultParams (EffectType t)
 {
     switch (t)
@@ -34,6 +38,10 @@ inline std::array<float, numParams> defaultParams (EffectType t)
         case EffectType::Demon:   return { -12, -4, 0.3f, 3, 0.2f, 0 };
         case EffectType::Doubler: return { 12, 19, 9, 1, 0.3f, 0.3f };
         case EffectType::Phone:   return { 350, 3200, 0.3f, 1.2f, 0, 0 };
+        case EffectType::Reverb:  return { 0.72f, 0.35f, 1.0f, 18.0f, 0.35f, 0.78f };
+        case EffectType::ReverbRiser: return { 0.78f, 0.25f, 1.0f, 35.0f, 1.0f, 0.82f };
+        case EffectType::Riser:   return { 2.0f, 180.0f, 1400.0f, 0.55f, 0.35f, 1.5f };
+        case EffectType::Glitch:  return { 2.0f, 0.72f, 0.65f, 8.0f, 8.0f, 2.0f };
     }
     return {};
 }
