@@ -369,6 +369,7 @@ public:
         const float width = juce::jlimit (0.0f, 1.0f, r.p[2]);
         const int pd = juce::jlimit (0, (int) pre[0].size() - 2, (int) (r.p[3] * 0.001f * sr));
         const float wet = juce::jlimit (0.0f, 1.0f, isRiser ? 1.0f : r.p[4]);
+        const float feedback = juce::jlimit (0.1f, 0.98f, r.p[5]);
         const float rise = isRiser ? std::pow (juce::jlimit (0.0f, 1.0f, (float) (f.tl - f.start) / (float) juce::jmax<int64_t> (1, f.end - f.start)), juce::jlimit (0.25f, 4.0f, r.p[4])) : 1.0f;
         float out[2] {};
         for (int c = 0; c < 2; ++c)
@@ -383,7 +384,7 @@ public:
                 int& wp = write[c][(size_t) k];
                 const float delayed = line[(size_t) wp];
                 damp[c] += (1.0f - damping) * (delayed - damp[c]);
-                line[(size_t) wp] = input * 0.25f + damp[c] * room;
+                line[(size_t) wp] = input * (0.12f + 0.13f * (1.0f - room)) + damp[c] * feedback;
                 if (++wp >= (int) line.size()) wp = 0;
                 sum += delayed;
             }
@@ -464,7 +465,9 @@ public:
         const float chance = (float) ((hash >> 8) & 0xffffu) / 65535.0f;
         const bool gate = chance <= juce::jlimit (0.0f, 1.0f, r.p[2]);
         const double phase = std::fmod ((double) (f.tl - f.start), slice) / slice;
-        const bool pattern = ((int) r.p[5] == 0) || ((hash >> 3) & 1u) != 0;
+        static const uint8_t masks[] = { 0xff, 0x55, 0xdb, 0xb7 };
+        const int patternIndex = juce::jlimit (0, 3, (int) r.p[5]);
+        const bool pattern = ((masks[patternIndex] >> (step & 7)) & 1u) != 0;
         const float gateEnv = (phase < r.p[1] && gate && pattern) ? 1.0f : 0.0f;
         const int hold = juce::jlimit (1, 32, (int) r.p[4]);
         const int64_t index = f.n / hold;
