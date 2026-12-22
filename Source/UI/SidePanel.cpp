@@ -200,7 +200,7 @@ void SidePanel::mouseDown (const juce::MouseEvent& e)
     knobDrag = false;
     for (int i = 0; i < 3; ++i) if (tabR (i).contains (pos)) { tab = i; refresh(); return; }
     const auto p = values();
-    if (juce::Rectangle<float> (18, 100, 244, 40).contains (pos))
+    if (juce::Rectangle<float> (18, 100, 190, 40).contains (pos))
     {
         juce::PopupMenu menu;
         for (int i = 0; i < td::numEffects; ++i) menu.addItem (i + 1, effectName (i), true, i == effect);
