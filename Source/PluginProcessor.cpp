@@ -67,7 +67,7 @@ void ToneDrawProcessor::run (juce::AudioBuffer<T>& buffer, bool bypassed)
     inGain.setTargetValue (juce::Decibels::decibelsToGain (inP->load()));
     outGain.setTargetValue (juce::Decibels::decibelsToGain (outP->load()));
     auto* l = buffer.getWritePointer (0);
-    auto* r = channels > 1 ? buffer.getWritePointer (1) : l;
+    auto* r = channels > 1 ? buffer.getWritePointer (1) : nullptr;
 
     constexpr int chunk = 64;
     float left[chunk], right[chunk];
