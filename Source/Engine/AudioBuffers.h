@@ -61,7 +61,7 @@ public:
         const float* d = data.getReadPointer (ch);
         return d[i] + f * (d[i + 1] - d[i]);
     }
-    void clear() { data.clear(); }
+    void clear() { data.clear(); binPeak = 0.0f; currentBin = -1; }
     double rate = 48000.0;
 private:
     juce::AudioBuffer<float> data;
