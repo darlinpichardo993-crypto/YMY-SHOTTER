@@ -5,8 +5,8 @@ namespace td
 {
 struct EffectControls          // automatable, per effect type
 {
-    std::array<float, numEffects> mix { 1, 1, 1, 1, 1, 1, 1 };
-    std::array<bool, numEffects> on { true, true, true, true, true, true, true };
+    std::array<float, numEffects> mix { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    std::array<bool, numEffects> on { true, true, true, true, true, true, true, true, true, true, true };
 };
 
 /** Pre-allocated voice pool: each overlapping region gets an independent instance. */
