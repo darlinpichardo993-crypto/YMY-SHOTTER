@@ -2,7 +2,7 @@ name: Build Windows VST3 and Setup
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "feature/**" ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -34,6 +34,12 @@ jobs:
           if (!(Test-Path $plugin)) { throw "VST3 bundle not found: $plugin" }
           if (!(Test-Path "$plugin/Contents/x86_64-win/ToneDraw.vst3")) { throw "VST3 Windows binary missing" }
 
+      - name: Package VST3 bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "build/ToneDraw_artefacts/Release/VST3/ToneDraw.vst3" -DestinationPath "dist/ToneDraw_VST3_Windows.zip" -Force
+
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
 
@@ -55,8 +61,8 @@ jobs:
         with:
           name: YMY-SHOTTER-Windows-Release
           path: |
-            build/ToneDraw_artefacts/Release/VST3/ToneDraw.vst3/**
+            dist/ToneDraw_VST3_Windows.zip
             Installer/Output/*.exe
-            dist/*.zip
+            dist/YMY-SHOTTER_Source.zip
           if-no-files-found: error
           retention-days: 30

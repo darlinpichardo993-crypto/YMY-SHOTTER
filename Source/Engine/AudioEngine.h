@@ -29,7 +29,7 @@ public:
     // audition of the captured audio while the host is stopped
     void setPreview (bool shouldPlay, double fromSeconds = 0);
     bool isPreviewing() const                   { return preview.load(); }
-    void clearCapture()                         { capture.clear(); wave.clear(); }   // audio callback must be locked
+    void clearCapture()                         { clearCaptureRequested.store (true, std::memory_order_release); }
 
 private:
     RegionExchange exchange;
@@ -47,5 +47,6 @@ private:
     std::atomic<double> previewStart { -1.0 };
     int64_t previewPos = 0;
     std::atomic<uint32_t> active { 0 };
+    std::atomic<bool> clearCaptureRequested { false };
 };
 }

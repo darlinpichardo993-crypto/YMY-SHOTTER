@@ -337,6 +337,160 @@ private:
 };
 
 //==============================================================================
+// Four-comb stereo room reverb. All delay memory is allocated in prepare(), never
+// in process(). The feedback network continues after the drawn region for a natural tail.
+class ReverbVoice : public Voice
+{
+public:
+    explicit ReverbVoice (bool rising = false) : isRiser (rising) {}
+    void prepare (double sampleRate, int) override
+    {
+        sr = sampleRate;
+        const double ms[] = { 29.7, 37.1, 41.1, 53.3 };
+        for (int c = 0; c < 2; ++c)
+            for (int k = 0; k < 4; ++k)
+                comb[c][k].assign ((size_t) juce::jmax (8, (int) (sr * ms[k] * (c == 0 ? 0.001 : 0.00107))), 0.0f);
+        pre[0].assign ((size_t) juce::jmax (8, (int) (sr * 0.25)), 0.0f);
+        pre[1].assign (pre[0].size(), 0.0f);
+        reset();
+    }
+    void reset() override
+    {
+        for (auto& channel : comb) for (auto& line : channel) std::fill (line.begin(), line.end(), 0.0f);
+        for (auto& line : pre) std::fill (line.begin(), line.end(), 0.0f);
+        for (auto& channel : write) channel.fill (0);
+        preWrite = 0; damp[0] = damp[1] = 0.0f; quiet = 0; tail = false;
+    }
+    bool hasTail() const override { return tail; }
+    void process (const Frame& f, const EffectRegion& r, float mix, float* io) override
+    {
+        const float room = juce::jlimit (0.1f, 0.96f, 0.25f + r.p[0] * 0.68f);
+        const float damping = juce::jlimit (0.0f, 0.98f, r.p[1]);
+        const float width = juce::jlimit (0.0f, 1.0f, r.p[2]);
+        const int pd = juce::jlimit (0, (int) pre[0].size() - 2, (int) (r.p[3] * 0.001f * sr));
+        const float wet = juce::jlimit (0.0f, 1.0f, isRiser ? 1.0f : r.p[4]);
+        const float feedback = juce::jlimit (0.1f, 0.98f, r.p[5]);
+        const float rise = isRiser ? std::pow (juce::jlimit (0.0f, 1.0f, (float) (f.tl - f.start) / (float) juce::jmax<int64_t> (1, f.end - f.start)), juce::jlimit (0.25f, 4.0f, r.p[4])) : 1.0f;
+        float out[2] {};
+        for (int c = 0; c < 2; ++c)
+        {
+            pre[c][(size_t) preWrite] = f.dry[c] * f.env;
+            int rp = preWrite - pd; if (rp < 0) rp += (int) pre[c].size();
+            const float input = pre[c][(size_t) rp];
+            float sum = 0.0f;
+            for (int k = 0; k < 4; ++k)
+            {
+                auto& line = comb[c][k];
+                int& wp = write[c][(size_t) k];
+                const float delayed = line[(size_t) wp];
+                damp[c] += (1.0f - damping) * (delayed - damp[c]);
+                line[(size_t) wp] = input * (0.12f + 0.13f * (1.0f - room)) + damp[c] * feedback;
+                if (++wp >= (int) line.size()) wp = 0;
+                sum += delayed;
+            }
+            out[c] = sum * 0.25f;
+        }
+        if (++preWrite >= (int) pre[0].size()) preWrite = 0;
+        const float mid = 0.5f * (out[0] + out[1]);
+        for (int c = 0; c < 2; ++c)
+        {
+            const float side = out[c] - mid;
+            io[c] += mix * wet * rise * (mid + side * width);
+        }
+        const float energy = std::abs (out[0]) + std::abs (out[1]);
+        quiet = (f.env <= 0.0f && energy < 1.0e-5f) ? quiet + 1 : 0;
+        tail = quiet < (int) (sr * 2.0);
+    }
+private:
+    bool isRiser = false, tail = false;
+    double sr = 48000.0;
+    std::array<std::array<std::vector<float>, 4>, 2> comb;
+    std::array<std::vector<float>, 2> pre;
+    std::array<std::array<int, 4>, 2> write {};
+    int preWrite = 0, quiet = 0;
+    float damp[2] {};
+};
+
+//==============================================================================
+// Synthesized transition riser: deterministic noise plus a swept oscillator.
+// Its envelope is tied to the drawn region, so it cannot leak into unrelated audio.
+class RiserVoice : public Voice
+{
+public:
+    void prepare (double sampleRate, int) override { sr = sampleRate; reset(); }
+    void reset() override { phase = 0.0; rng = 0x7f4a7c15u; }
+    void process (const Frame& f, const EffectRegion& r, float mix, float* io) override
+    {
+        if (f.env <= 0.0f) return;
+        const double length = (double) juce::jmax<int64_t> (1, f.end - f.start);
+        const float x = juce::jlimit (0.0f, 1.0f, (float) (f.tl - f.start) / (float) length);
+        const float curve = juce::jlimit (0.25f, 4.0f, r.p[5]);
+        const float env = std::pow (x, curve) * f.env;
+        const double f0 = juce::jlimit (20.0, sr * 0.35, (double) r.p[1]);
+        const double f1 = juce::jlimit (20.0, sr * 0.35, (double) r.p[2]);
+        const double hz = f0 * std::pow (f1 / f0, x);
+        phase += 6.283185307179586 * hz / sr;
+        if (phase >= 6.283185307179586) phase -= 6.283185307179586;
+        rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+        const float noise = ((float) (rng & 0xffffu) / 32767.5f) - 1.0f;
+        const float tone = (float) std::sin (phase);
+        const float mode = r.p[0];
+        const float n = mode < 0.5f ? 1.0f : mode < 1.5f ? 0.0f : juce::jlimit (0.0f, 1.0f, r.p[3]);
+        const float signal = noise * n + tone * (1.0f - n);
+        const float level = juce::jlimit (0.0f, 1.0f, r.p[4]) * env * mix * 0.35f;
+        io[0] += signal * level;
+        io[1] += signal * level;
+    }
+private:
+    double sr = 48000.0, phase = 0.0;
+    uint32_t rng = 0x7f4a7c15u;
+};
+
+//==============================================================================
+// Glitch combines rhythmic probability gating and sample-rate/bit-depth reduction.
+class GlitchVoice : public Voice
+{
+public:
+    void prepare (double, int) override { reset(); }
+    void reset() override { held[0] = held[1] = 0.0f; lastIndex = -1; }
+    void process (const Frame& f, const EffectRegion& r, float mix, float* io) override
+    {
+        if (f.env <= 0.0f) return;
+        const double beat = beatSamples (f);
+        static const double div[] = { 1.0, 0.5, 0.25, 0.125 };
+        const int d = juce::jlimit (0, 3, (int) r.p[0]);
+        const double slice = juce::jmax (32.0, beat * div[d]);
+        const int64_t step = (int64_t) ((double) (f.tl - f.start) / slice);
+        const uint32_t hash = (uint32_t) step * 0x9e3779b9u + r.id * 0x85ebca6bu;
+        const float chance = (float) ((hash >> 8) & 0xffffu) / 65535.0f;
+        const bool gate = chance <= juce::jlimit (0.0f, 1.0f, r.p[2]);
+        const double phase = std::fmod ((double) (f.tl - f.start), slice) / slice;
+        static const uint8_t masks[] = { 0xff, 0x55, 0xdb, 0xb7 };
+        const int patternIndex = juce::jlimit (0, 3, (int) r.p[5]);
+        const bool pattern = ((masks[patternIndex] >> (step & 7)) & 1u) != 0;
+        const float gateEnv = (phase < r.p[1] && gate && pattern) ? 1.0f : 0.0f;
+        const int hold = juce::jlimit (1, 32, (int) r.p[4]);
+        const int64_t index = f.n / hold;
+        if (index != lastIndex)
+        {
+            const int bits = juce::jlimit (4, 16, (int) r.p[3]);
+            const float levels = (float) (1 << (bits - 1));
+            for (int c = 0; c < 2; ++c)
+                held[c] = std::round (f.dry[c] * levels) / levels;
+            lastIndex = index;
+        }
+        for (int c = 0; c < 2; ++c)
+        {
+            const float wet = gateEnv > 0.0f ? held[c] : 0.0f;
+            blend (io, c, wet, mix * f.env);
+        }
+    }
+private:
+    float held[2] {};
+    int64_t lastIndex = -1;
+};
+
+//==============================================================================
 class PhoneVoice : public Voice
 {
 public:
@@ -373,6 +527,10 @@ std::unique_ptr<Voice> createVoice (EffectType t)
         case EffectType::Demon:   return std::make_unique<DemonVoice>();
         case EffectType::Doubler: return std::make_unique<DoublerVoice>();
         case EffectType::Phone:   return std::make_unique<PhoneVoice>();
+        case EffectType::Reverb:  return std::make_unique<ReverbVoice>();
+        case EffectType::ReverbRiser: return std::make_unique<ReverbVoice> (true);
+        case EffectType::Riser:   return std::make_unique<RiserVoice>();
+        case EffectType::Glitch:  return std::make_unique<GlitchVoice>();
     }
     return {};
 }

@@ -23,6 +23,11 @@ void AudioEngine::setPreview (bool shouldPlay, double from)
 
 void AudioEngine::process (float* left, float* right, int num, const Transport& t, const EffectControls& controls)
 {
+    if (clearCaptureRequested.exchange (false, std::memory_order_acq_rel))
+    {
+        capture.clear();
+        wave.clear();
+    }
     const auto& set = exchange.acquire();
 
     const double from = previewStart.exchange (-1.0);
