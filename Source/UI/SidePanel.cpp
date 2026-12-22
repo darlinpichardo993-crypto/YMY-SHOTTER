@@ -146,6 +146,11 @@ void SidePanel::paint (juce::Graphics& g)
         label (g, effect == 0 ? "MONO" : "LOOP", modeR.withWidth (60), 15, second ? dim : text, true);
         label (g, effect == 0 ? "PING" : "TRIG", modeR.withTrimmedLeft (60), 15, second ? text : dim, true);
     }
+    else
+    {
+        box (g, modeR, deep, line, 19);
+        label (g, "MORE FX  +", modeR, 15, yellow, true);
+    }
     auto* r = target();
     const bool on = r != nullptr ? r->enabled : proc.params.getRawParameterValue ("on" + juce::String (effect))->load() > 0.5f;
     box (g, toggleR, on ? yellow : line, on ? yellow : line, 14);
@@ -201,6 +206,16 @@ void SidePanel::mouseDown (const juce::MouseEvent& e)
     for (int i = 0; i < 3; ++i) if (tabR (i).contains (pos)) { tab = i; refresh(); return; }
     const auto p = values();
     if (juce::Rectangle<float> (18, 100, 190, 40).contains (pos))
+    {
+        juce::PopupMenu menu;
+        for (int i = 0; i < td::numEffects; ++i) menu.addItem (i + 1, effectName (i), true, i == effect);
+        menu.showMenuAsync (juce::PopupMenu::Options(), [this] (int result)
+        {
+            if (result > 0 && result <= td::numEffects) { effect = result - 1; refresh(); if (onChange) onChange(); }
+        });
+        return;
+    }
+    if (modeR.contains (pos) && effect != 0 && effect != 2)
     {
         juce::PopupMenu menu;
         for (int i = 0; i < td::numEffects; ++i) menu.addItem (i + 1, effectName (i), true, i == effect);
