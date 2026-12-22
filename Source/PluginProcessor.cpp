@@ -85,7 +85,7 @@ void ToneDrawProcessor::run (juce::AudioBuffer<T>& buffer, bool bypassed)
         {
             const float g = inGain.getNextValue();
             left[i] = (float) l[start + i] * g;
-            right[i] = (float) r[start + i] * g;
+            right[i] = channels > 1 ? (float) r[start + i] * g : left[i];
         }
         auto part = t;
         part.samplePos += start;
