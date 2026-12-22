@@ -1,0 +1,9 @@
+build/
+dist/
+Installer/Output/
+*.user
+*.suo
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
