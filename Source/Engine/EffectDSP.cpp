@@ -437,7 +437,7 @@ public:
         const float mode = r.p[0];
         const float n = mode < 0.5f ? 1.0f : mode < 1.5f ? 0.0f : juce::jlimit (0.0f, 1.0f, r.p[3]);
         const float signal = noise * n + tone * (1.0f - n);
-        const float level = juce::jlimit (0.0f, 1.0f, r.p[4]) * env * mix * 0.22f;
+        const float level = juce::jlimit (0.0f, 1.0f, r.p[4]) * env * mix * 0.35f;
         io[0] += signal * level;
         io[1] += signal * level;
     }
