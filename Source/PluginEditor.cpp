@@ -5,7 +5,7 @@ ToneDrawEditor::Card::Card (ToneDrawEditor& e, int t) : owner (e), type (t)
 {
     mix.setColour (juce::Slider::rotarySliderFillColourId, effectColour (t));
     addAndMakeVisible (mix);
-    mix.setBounds (14, 110, 84, 84);
+    mix.setBounds (10, 36, 56, 56);
     attach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (owner.proc.params, "mix" + juce::String (t), mix);
 }
 
@@ -30,13 +30,13 @@ void ToneDrawEditor::Card::paint (juce::Graphics& g)
         case 5:  sub = juce::String (v[0], 0) + "ms"; break;
         default: sub = v[0] >= 600 ? "MEGA" : v[0] >= 450 ? "RADIO" : "LOW"; break;
     }
-    label (g, effectName (type), { 24, 20, 130, 24 }, 20, text, true, juce::Justification::centredLeft);
-    label (g, sub, { 24, 48, 130, 24 }, 19, dim, false, juce::Justification::centredLeft);
+    label (g, effectName (type), { 14, 8, 150, 20 }, 17, text, true, juce::Justification::centredLeft);
+    label (g, sub, { 14, 27, 150, 18 }, 15, dim, false, juce::Justification::centredLeft);
     const bool on = owner.proc.params.getRawParameterValue ("on" + juce::String (type))->load() > 0.5f;
     g.setColour (on ? effectColour (type) : line);
-    g.fillEllipse ((float) getWidth() - 40, 22, 20, 20);
-    label (g, "MIX", { 110, 130, 60, 20 }, 15, dim, false, juce::Justification::centredLeft);
-    label (g, juce::String (juce::roundToInt (mix.getValue() * 100)) + "%", { 110, 154, 65, 26 }, 21, text, false, juce::Justification::centredLeft);
+    g.fillEllipse ((float) getWidth() - 27, 11, 15, 15);
+    label (g, "MIX", { 78, 45, 70, 18 }, 13, dim, false, juce::Justification::centredLeft);
+    label (g, juce::String (juce::roundToInt (mix.getValue() * 100)) + "%", { 78, 64, 78, 22 }, 18, text, false, juce::Justification::centredLeft);
 }
 
 void ToneDrawEditor::Card::mouseDown (const juce::MouseEvent& e)
@@ -103,7 +103,9 @@ ToneDrawEditor::ToneDrawEditor (ToneDrawProcessor& p)
     {
         auto* c = cards.add (new Card (*this, t));
         canvas.addAndMakeVisible (c);
-        c->setBounds (41 + t * 198, 673, 186, 212);
+        const int column = t % 6;
+        const int row = t / 6;
+        c->setBounds (40 + column * 230, 673 + row * 108, 220, 98);
     }
     canvas.addAndMakeVisible (input);  input.setBounds (1300, 40, 190, 28);
     canvas.addAndMakeVisible (output); output.setBounds (1497, 692, 96, 96);
