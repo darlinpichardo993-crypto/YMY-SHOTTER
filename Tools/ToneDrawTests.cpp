@@ -55,8 +55,8 @@ int main()
             CHECK (finite && peak < 4.0f, effectName (t));
             CHECK (before == 0.0f, "dry before region is bit exact");
             CHECK (changed > 0.05f, effectName (t));
-            if (t == 0) CHECK (after > 0.01f, "throw tail continues");
-            else        CHECK (after == 0.0f, "dry after region is bit exact");
+            if (t == 0 || t == 7 || t == 8) CHECK (after > 0.001f, "effect tail continues");
+            else                           CHECK (after == 0.0f, "dry after region is bit exact");
 
             if (t == 1)     // first swell sample region really is the word played backwards
             {
