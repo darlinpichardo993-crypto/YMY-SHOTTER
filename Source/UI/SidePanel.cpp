@@ -6,19 +6,25 @@ namespace
 struct Spec { const char* name; int index; float lo, hi, step; };   // index 6 = mix, 7/8 = fades
 const std::vector<Spec>& specs (int t)
 {
-    static const std::vector<Spec> s[7] = {
+    static const std::vector<Spec> s[11] = {
         { { "Feedback", 1, 0, 0.95f, 0.01f }, { "Low-pass Hz", 3, 500, 16000, 10 }, { "High-pass Hz", 4, 20, 2000, 10 }, { "Free time ms (0 = sync)", 5, 0, 2000, 1 } },
         { { "Gain dB", 1, -18, 12, 0.1f }, { "Swell fade-in", 2, 0, 1, 0.01f }, { "Swell fade-out", 3, 0, 0.5f, 0.01f } },
         { { "Gate", 1, 0.05f, 1, 0.01f }, { "Pattern", 2, 0, 3, 1 }, { "Pitch (st)", 3, -12, 12, 1 } },
         { { "Ramp seconds", 1, 0.05f, 4, 0.01f } },
         { { "Pitch (st)", 0, -24, 0, 0.1f }, { "Formant (st)", 1, -12, 12, 0.1f }, { "Saturation", 2, 0, 1, 0.01f }, { "Low shelf dB", 3, -12, 12, 0.1f }, { "Sub", 4, 0, 1, 0.01f } },
         { { "Left ms", 0, 2, 50, 0.1f }, { "Right ms", 1, 2, 50, 0.1f }, { "Detune cents", 2, 0, 40, 0.1f }, { "Width", 3, 0, 1, 0.01f }, { "Modulation", 4, 0, 1, 0.01f }, { "Timing variation", 5, 0, 1, 0.01f } },
-        { { "High-pass Hz", 0, 100, 1500, 1 }, { "Low-pass Hz", 1, 1500, 8000, 10 }, { "Drive", 2, 0, 1, 0.01f }, { "Resonance", 3, 0.5f, 6, 0.01f } } };
+        { { "High-pass Hz", 0, 100, 1500, 1 }, { "Low-pass Hz", 1, 1500, 8000, 10 }, { "Drive", 2, 0, 1, 0.01f }, { "Resonance", 3, 0.5f, 6, 0.01f } },
+        { { "Room size", 0, 0.1f, 1, 0.01f }, { "Damping", 1, 0, 0.98f, 0.01f }, { "Width", 2, 0, 1, 0.01f }, { "Pre-delay ms", 3, 0, 250, 1 }, { "Wet", 4, 0, 1, 0.01f }, { "Decay", 5, 0.1f, 0.96f, 0.01f } },
+        { { "Room size", 0, 0.1f, 1, 0.01f }, { "Damping", 1, 0, 0.98f, 0.01f }, { "Width", 2, 0, 1, 0.01f }, { "Pre-delay ms", 3, 0, 250, 1 }, { "Rise curve", 4, 0.25f, 4, 0.05f }, { "Decay", 5, 0.1f, 0.96f, 0.01f } },
+        { { "Mode", 0, 0, 2, 1 }, { "Start Hz", 1, 20, 4000, 1 }, { "End Hz", 2, 20, 12000, 1 }, { "Noise mix", 3, 0, 1, 0.01f }, { "Level", 4, 0, 1, 0.01f }, { "Curve", 5, 0.25f, 4, 0.05f } },
+        { { "Division", 0, 0, 3, 1 }, { "Gate", 1, 0.05f, 1, 0.01f }, { "Probability", 2, 0, 1, 0.01f }, { "Bit depth", 3, 4, 16, 1 }, { "Rate reduction", 4, 1, 32, 1 }, { "Pattern", 5, 0, 3, 1 } } };
     return s[t];
 }
 // big knob: parameter, range and caption per effect
-const Spec mainKnob[7] = { { "TIME", 0, 0, 4, 1 }, { "LENGTH", 0, 0.25f, 4, 0.25f }, { "LENGTH", 0, 0, 4, 1 }, { "RAMP", 1, 0.05f, 4, 0.05f },
-                           { "PITCH", 0, -24, 0, 1 }, { "DETUNE", 2, 0, 40, 1 }, { "TONE", 1, 1500, 8000, 100 } };
+const Spec mainKnob[11] = { { "TIME", 0, 0, 4, 1 }, { "LENGTH", 0, 0.25f, 4, 0.25f }, { "LENGTH", 0, 0, 4, 1 }, { "RAMP", 1, 0.05f, 4, 0.05f },
+                           { "PITCH", 0, -24, 0, 1 }, { "DETUNE", 2, 0, 40, 1 }, { "TONE", 1, 1500, 8000, 100 },
+                           { "ROOM", 0, 0.1f, 1, 0.01f }, { "RISE", 4, 0.25f, 4, 0.05f },
+                           { "SWEEP", 2, 20, 12000, 10 }, { "RATE", 4, 1, 32, 1 } };
 
 juce::StringArray choices (int t)
 {
@@ -28,6 +34,10 @@ juce::StringArray choices (int t)
         case 1:  return { "1/2 T", "1 T", "2 T", "4 T" };
         case 2:  return { "1/4", "1/8", "1/16", "1/32", "BUILD" };
         case 3:  return { "STOP", "START", "HALF" };
+        case 7:  return { "ROOM", "HALL", "PLATE" };
+        case 8:  return { "SHORT", "MED", "LONG" };
+        case 9:  return { "NOISE", "TONE", "HYBRID" };
+        case 10: return { "1/4", "1/8", "1/16", "1/32" };
         case 4:  return { "-5", "-7", "-12", "-24" };
         case 5:  return { "TIGHT", "WIDE", "LUSH" };
         default: return { "LOW", "RADIO", "MEGA" };
@@ -39,6 +49,10 @@ juce::String mainText (int t, const std::array<float, td::numParams>& p)
     if (t == 1) return juce::String (p[0], 2) + " T";
     if (t == 3) return juce::String (p[1], 2) + "s";
     if (t == 4) return juce::String (p[0], 0);
+    if (t == 7) return juce::String (p[4] * 100.0f, 0) + "%";
+    if (t == 8) return juce::String (p[4], 1) + "x";
+    if (t == 9) return juce::String (p[2], 0) + "Hz";
+    if (t == 10) return juce::String (p[4], 0) + "x";
     if (t == 5) return juce::String (p[2], 0) + "c";
     return juce::String (p[1] / 1000.0f, 1) + "k";
 }
@@ -124,6 +138,7 @@ void SidePanel::paint (juce::Graphics& g)
     }
     const auto p = values();
     label (g, effectName (effect), { 18, 100, 190, 38 }, 30, text, true, juce::Justification::centredLeft);
+    label (g, "FX +", { 206, 106, 56, 26 }, 14, yellow, true);
     if (effect == 0 || effect == 2)
     {
         const bool second = effect == 0 ? p[2] > 0.5f : p[4] > 0.5f;
@@ -183,6 +198,16 @@ void SidePanel::mouseDown (const juce::MouseEvent& e)
     knobDrag = false;
     for (int i = 0; i < 3; ++i) if (tabR (i).contains (pos)) { tab = i; refresh(); return; }
     const auto p = values();
+    if (juce::Rectangle<float> (18, 100, 244, 40).contains (pos))
+    {
+        juce::PopupMenu menu;
+        for (int i = 0; i < td::numEffects; ++i) menu.addItem (i + 1, effectName (i), true, i == effect);
+        menu.showMenuAsync (juce::PopupMenu::Options(), [this] (int result)
+        {
+            if (result > 0 && result <= td::numEffects) { effect = result - 1; refresh(); if (onChange) onChange(); }
+        });
+        return;
+    }
     if ((effect == 0 || effect == 2) && modeR.contains (pos))
         setValue (effect == 0 ? 2 : 4, pos.x > modeR.getCentreX() ? 1.0f : 0.0f, true);
     else if (toggleR.contains (pos))
