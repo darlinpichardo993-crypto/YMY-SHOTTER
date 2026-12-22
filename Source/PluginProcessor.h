@@ -30,7 +30,7 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
-    void clearCapture() { const juce::ScopedLock sl (getCallbackLock()); engine.clearCapture(); }
+    void clearCapture() { engine.clearCapture(); }
 
     td::AudioEngine engine;
     juce::AudioProcessorValueTreeState params;
